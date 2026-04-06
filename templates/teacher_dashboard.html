@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Dashboard - Student Performance Detector</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root { --sidebar-width: 260px; }
+        body { background-color: #f8f9fa; }
+        .sidebar { 
+            width: var(--sidebar-width); 
+            height: 100vh; 
+            position: fixed; 
+            background: #2c3e50; 
+            color: white; 
+            transition: all 0.3s;
+            z-index: 1000;
+        }
+        .sidebar-header { padding: 20px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .sidebar nav { padding: 20px 0; }
+        .sidebar nav a { 
+            color: rgba(255,255,255,0.7); 
+            text-decoration: none; 
+            padding: 12px 25px; 
+            display: block; 
+            font-weight: 500;
+            transition: 0.2s;
+        }
+        .sidebar nav a:hover, .sidebar nav a.active { 
+            background: rgba(255,255,255,0.1); 
+            color: white; 
+            border-left: 4px solid #3498db;
+        }
+        .main-content { margin-left: var(--sidebar-width); padding: 30px; transition: all 0.3s; }
+        .card-stat { border: none; border-radius: 12px; transition: transform 0.3s; }
+        .card-stat:hover { transform: translateY(-5px); }
+        .icon-box { 
+            width: 50px; height: 50px; 
+            border-radius: 10px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-size: 24px; 
+        }
+        .section-card { border: none; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); margin-bottom: 30px; }
+        @media (max-width: 768px) {
+            .sidebar { margin-left: calc(-1 * var(--sidebar-width)); }
+            .sidebar.active { margin-left: 0; }
+            .main-content { margin-left: 0; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h4 class="fw-bold mb-0">Teacher Hub</h4>
+        </div>
+        <nav>
+            <a href="javascript:void(0)" class="active" onclick="showSection('overview')"><i class="fas fa-th-large me-2"></i> Overview</a>
+            <a href="javascript:void(0)" onclick="showSection('students')"><i class="fas fa-user-graduate me-2"></i> My Records</a>
+            <a href="javascript:void(0)" onclick="showSection('assigned')"><i class="fas fa-users me-2"></i> Assigned Students</a>
+            <a href="javascript:void(0)" onclick="showSection('analytics')"><i class="fas fa-chart-pie me-2"></i> Analytics</a>
+            <a href="javascript:void(0)" onclick="showSection('rankings')"><i class="fas fa-trophy me-2"></i> Rankings</a>
+            <a href="javascript:void(0)" onclick="showSection('profile')"><i class="fas fa-user-circle me-2"></i> My Profile</a>
+            <div class="mt-5 pt-5">
+                <a href="{{ url_for('logout') }}" class="text-danger"><i class="fas fa-sign-out-alt me-2"></i> Logout</a>
+            </div>
+        </nav>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="fw-bold" id="section-title">Overview</h2>
+            <div class="d-flex align-items-center">
+                <span class="text-muted me-3">Welcome, <strong>{{ teacher.name }}</strong></span>
+                <button class="btn btn-primary btn-sm d-md-none" id="sidebarCollapse"><i class="fas fa-bars"></i></button>
+            </div>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Overview Section -->
+        <div id="overview-section" class="dashboard-section">
+            <div class="row g-4 mb-4">
+                <div class="col-md-3">
+                    <div class="card card-stat p-4 shadow-sm bg-white">
+                        <div class="d-flex align-items-center">
+                            <div class="icon-box bg-primary-subtle text-primary me-3"><i class="fas fa-star"></i></div>
+                            <div>
+                                <h6 class="text-muted mb-1 small text-uppercase">Avg Marks</h6>
+                                <h3 class="fw-bold mb-0">{{ avg_marks }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card card-stat p-4 shadow-sm bg-white">
+                        <div class="d-flex align-items-center">
+                            <div class="icon-box bg-success-subtle text-success me-3"><i class="fas fa-calendar-check"></i></div>
+                            <div>
+                                <h6 class="text-muted mb-1 small text-uppercase">Avg Attendance</h6>
+                                <h3 class="fw-bold mb-0">{{ avg_attendance }}%</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card card-stat p-4 shadow-sm bg-white">
+                        <div class="d-flex align-items-center">
+                            <div class="icon-box bg-info-subtle text-info me-3"><i class="fas fa-user-check"></i></div>
+                            <div>
+                                <h6 class="text-muted mb-1 small text-uppercase">Top Students</h6>
+                                <h3 class="fw-bold mb-0">{{ top_performers }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card card-stat p-4 shadow-sm bg-white">
+                        <div class="d-flex align-items-center">
+                            <div class="icon-box bg-danger-subtle text-danger me-3"><i class="fas fa-user-clock"></i></div>
+                            <div>
+                                <h6 class="text-muted mb-1 small text-uppercase">Weak Students</h6>
+                                <h3 class="fw-bold mb-0">{{ weak_students }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="card section-card p-4">
+                        <h5 class="fw-bold mb-4">Performance Insights</h5>
+                        <div style="height: 300px;"><canvas id="distChart"></canvas></div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card section-card p-4 h-100">
+                        <h5 class="fw-bold mb-4"><i class="fas fa-plus-circle me-2"></i>Add Assessment</h5>
+                        <form action="{{ url_for('teacher_predict') }}" method="POST">
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Student Name</label>
+                                <input type="text" name="name" class="form-control" required>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col"><label class="small fw-bold">Attendance%</label><input type="number" step="0.01" name="attendance" class="form-control" required min="0" max="100"></div>
+                                <div class="col"><label class="small fw-bold">Marks</label><input type="number" step="0.01" name="internal_marks" class="form-control" required min="0" max="100"></div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col"><label class="small fw-bold">Assignment</label><input type="number" step="0.01" name="assignment_score" class="form-control" required min="0" max="100"></div>
+                                <div class="col"><label class="small fw-bold">Study Hrs</label><input type="number" step="0.01" name="study_hours" class="form-control" required></div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="small fw-bold">Participation (1-10): <span id="participationValue" class="text-primary">5</span></label>
+                                <input type="range" step="1" name="participation" class="form-range" id="participationSlider" min="1" max="10" value="5" oninput="updateParticipation(this.value)">
+                                <div class="progress mt-1" style="height: 8px;">
+                                    <div id="participationBar" class="progress-bar bg-warning" role="progressbar" style="width: 50%;"></div>
+                                </div>
+                                <div class="d-flex justify-content-between mt-1">
+                                    <small id="participationLabel" class="fw-bold text-warning">Average</small>
+                                    <small class="text-muted">Slide to adjust</small>
+                                </div>
+                            </div>
+                            <div class="mb-4">
+                                <label class="small fw-bold">Teacher Remarks</label>
+                                <textarea name="participation_remarks" class="form-control" rows="2" placeholder="How active was the student in class?"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100 fw-bold">Predict & Save</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Students Section -->
+        <div id="students-section" class="dashboard-section d-none">
+            <div class="card section-card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h5 class="fw-bold mb-0">Student Records</h5>
+                    <form class="d-flex gap-2" method="GET">
+                        <input type="text" name="search" class="form-control form-control-sm" placeholder="Search name..." value="{{ search }}">
+                        <select name="filter" class="form-select form-select-sm">
+                            <option value="">All Categories</option>
+                            <option value="top" {% if filter == 'top' %}selected{% endif %}>Top Performers</option>
+                            <option value="weak" {% if filter == 'weak' %}selected{% endif %}>Weak Students</option>
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-dark px-3">Filter</button>
+                    </form>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light small">
+                            <tr>
+                                <th>Name</th>
+                                <th>Attendance</th>
+                                <th>Marks</th>
+                                <th>Participation</th>
+                                <th>Prediction</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in students %}
+                            <tr>
+                                <td class="fw-bold">{{ s.student_name }}</td>
+                                <td>{{ s.attendance }}%</td>
+                                <td>{{ s.internal_marks }}</td>
+                                <td>
+                                    <span class="badge {% if s.participation <= 3 %}bg-danger{% elif s.participation <= 6 %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                                        {{ s.participation }}/10
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge {% if s.prediction == 'Excellent' %}bg-success{% elif s.prediction == 'Good' %}bg-primary{% elif s.prediction == 'Average' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+                                        {{ s.prediction }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="btn-group">
+                                        <a href="{{ url_for('result', record_id=s.id) }}" class="btn btn-sm btn-outline-primary" title="Details"><i class="fas fa-eye"></i></a>
+                                        <a href="{{ url_for('student_progress', student_name=s.student_name) }}" class="btn btn-sm btn-outline-warning" title="Progress"><i class="fas fa-chart-line"></i></a>
+                                        <a href="{{ url_for('download_report', record_id=s.id) }}" class="btn btn-sm btn-outline-success" title="Report"><i class="fas fa-file-pdf"></i></a>
+                                        <a href="{{ url_for('send_email_report', record_id=s.id) }}" class="btn btn-sm btn-outline-info" title="Email Student"><i class="fas fa-envelope"></i></a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="6" class="text-center py-4 text-muted">No students found.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Assigned Students Section -->
+        <div id="assigned-section" class="dashboard-section d-none">
+            <div class="card section-card p-4">
+                <h5 class="fw-bold mb-4">Students Assigned to You</h5>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light small">
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Joined Date</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for student in assigned_students_list %}
+                            <tr>
+                                <td class="fw-bold text-primary">{{ student.name }}</td>
+                                <td>{{ student.email }}</td>
+                                <td>{{ student.created_at.strftime('%Y-%m-%d') }}</td>
+                                <td>
+                                    <a href="{{ url_for('student_progress', student_name=student.name) }}" class="btn btn-sm btn-outline-warning" title="View Progress"><i class="fas fa-chart-line me-1"></i> Progress</a>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="text-center py-4 text-muted">No students assigned to you yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics Section -->
+        <div id="analytics-section" class="dashboard-section d-none">
+            <div class="row">
+                <div class="col-md-6 mb-4">
+                    <div class="card section-card p-4 h-100">
+                        <h5 class="fw-bold mb-4">Performance Distribution</h5>
+                        <div style="height: 300px;"><canvas id="pieChart"></canvas></div>
+                    </div>
+                </div>
+                <div class="col-md-6 mb-4">
+                    <div class="card section-card p-4 h-100">
+                        <h5 class="fw-bold mb-4">Class Performance Curve</h5>
+                        <div style="height: 300px;"><canvas id="performanceCurve"></canvas></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rankings Section -->
+        <div id="rankings-section" class="dashboard-section d-none">
+            <div class="card section-card p-4">
+                <h5 class="fw-bold mb-4"><i class="fas fa-medal text-warning me-2"></i>Class Leaderboard</h5>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Rank</th>
+                                <th>Student Name</th>
+                                <th>Internal Marks</th>
+                                <th>Attendance</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in rankings %}
+                            <tr>
+                                <td class="fw-bold">
+                                    {% if loop.index == 1 %}<i class="fas fa-crown text-warning"></i>
+                                    {% elif loop.index == 2 %}<i class="fas fa-medal text-secondary"></i>
+                                    {% elif loop.index == 3 %}<i class="fas fa-medal" style="color: #cd7f32;"></i>
+                                    {% else %}{{ loop.index }}{% endif %}
+                                </td>
+                                <td class="fw-bold text-primary">{{ s.student_name }}</td>
+                                <td>{{ s.internal_marks }}</td>
+                                <td>{{ s.attendance }}%</td>
+                                <td><span class="badge bg-success-subtle text-success border border-success">Verified</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Section -->
+        <div id="profile-section" class="dashboard-section d-none">
+            <div class="card section-card p-0 overflow-hidden" style="max-width: 800px; margin: auto;">
+                <div class="bg-primary p-5 text-white">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-white text-primary rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 100px; height: 100px; font-size: 48px;">
+                            {{ teacher.name[0] }}
+                        </div>
+                        <div class="ms-4">
+                            <h2 class="fw-bold mb-1">{{ teacher.name }}</h2>
+                            <p class="mb-0 opacity-75"><i class="fas fa-envelope me-2"></i>{{ teacher.email }}</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-4">
+                    <div class="row text-center">
+                        <div class="col-md-4 border-end">
+                            <h4 class="fw-bold mb-0 text-primary">{{ teacher.total_assessments }}</h4>
+                            <p class="text-muted small text-uppercase mb-0">Assessments Done</p>
+                        </div>
+                        <div class="col-md-4 border-end">
+                            <h4 class="fw-bold mb-0 text-success">{{ teacher.joined }}</h4>
+                            <p class="text-muted small text-uppercase mb-0">Member Since</p>
+                        </div>
+                        <div class="col-md-4">
+                            <h4 class="fw-bold mb-0 text-info">Teacher</h4>
+                            <p class="text-muted small text-uppercase mb-0">Current Role</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showSection(id) {
+            document.querySelectorAll('.dashboard-section').forEach(s => s.classList.add('d-none'));
+            document.getElementById(id + '-section').classList.remove('d-none');
+            
+            document.querySelectorAll('.sidebar nav a').forEach(a => a.classList.remove('active'));
+            const target = Array.from(document.querySelectorAll('.sidebar nav a')).find(a => a.getAttribute('onclick').includes(id));
+            if(target) target.classList.add('active');
+            
+            document.getElementById('section-title').innerText = id.charAt(0).toUpperCase() + id.slice(1);
+            
+            if (window.innerWidth <= 768) {
+                document.getElementById('sidebar').classList.remove('active');
+            }
+        }
+
+        document.getElementById('sidebarCollapse').addEventListener('click', function() {
+            document.getElementById('sidebar').classList.toggle('active');
+        });
+
+        function updateParticipation(val) {
+            document.getElementById('participationValue').innerText = val;
+            const bar = document.getElementById('participationBar');
+            const label = document.getElementById('participationLabel');
+            const percent = val * 10;
+            bar.style.width = percent + '%';
+            
+            if (val <= 3) {
+                bar.className = 'progress-bar bg-danger';
+                label.innerText = 'Low';
+                label.className = 'fw-bold text-danger';
+            } else if (val <= 6) {
+                bar.className = 'progress-bar bg-warning';
+                label.innerText = 'Average';
+                label.className = 'fw-bold text-warning';
+            } else {
+                bar.className = 'progress-bar bg-success';
+                label.innerText = 'Good';
+                label.className = 'fw-bold text-success';
+            }
+        }
+
+        // Charts
+        const distLabels = {{ labels|tojson }};
+        const distCounts = {{ counts|tojson }};
+
+        if(distLabels.length > 0) {
+            const ctx1 = document.getElementById('distChart').getContext('2d');
+            new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: distLabels,
+                    datasets: [{
+                        label: 'Students Count',
+                        data: distCounts,
+                        backgroundColor: 'rgba(13, 110, 253, 0.7)',
+                        borderColor: '#0d6efd',
+                        borderWidth: 1
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            const ctx2 = document.getElementById('pieChart').getContext('2d');
+            new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: distLabels,
+                    datasets: [{
+                        data: distCounts,
+                        backgroundColor: ['#198754', '#0d6efd', '#ffc107', '#dc3545']
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+            
+            const ctx3 = document.getElementById('performanceCurve').getContext('2d');
+            new Chart(ctx3, {
+                type: 'line',
+                data: {
+                    labels: distLabels,
+                    datasets: [{
+                        label: 'Trend',
+                        data: distCounts,
+                        borderColor: '#6f42c1',
+                        tension: 0.4,
+                        fill: true,
+                        backgroundColor: 'rgba(111, 66, 193, 0.1)'
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

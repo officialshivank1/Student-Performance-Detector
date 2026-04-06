@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Performance Detector</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="/">🎓 Performance Detector</a>
+            <div class="ms-auto">
+                <a href="{{ url_for('login') }}" class="btn btn-outline-light me-2">Login</a>
+                <a href="{{ url_for('signup') }}" class="btn btn-light text-primary fw-bold">Sign Up</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-5 text-center">
+        <div class="jumbotron bg-white p-5 rounded shadow">
+            <h1 class="display-4 fw-bold">Predict Student Success</h1>
+            <p class="lead">Using advanced Machine Learning to analyze and predict academic performance.</p>
+            <hr class="my-4">
+            <p>Empower educators with data-driven insights to help students reach their full potential.</p>
+            <div class="mt-4">
+                <a class="btn btn-primary btn-lg px-5 shadow-sm" href="{{ url_for('signup') }}" role="button">Get Started</a>
+            </div>
+        </div>
+
+        <div class="row mt-5">
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm p-3 mb-5 bg-white rounded">
+                    <div class="card-body text-center">
+                        <h3 class="h5">Data Analysis</h3>
+                        <p class="text-muted">Analyze attendance, marks, and participation records.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm p-3 mb-5 bg-white rounded">
+                    <div class="card-body text-center">
+                        <h3 class="h5">ML Prediction</h3>
+                        <p class="text-muted">Get accurate performance categories using Random Forest.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm p-3 mb-5 bg-white rounded">
+                    <div class="card-body text-center">
+                        <h3 class="h5">PDF Reports</h3>
+                        <p class="text-muted">Generate and download detailed student reports instantly.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="mt-5 py-4 bg-white border-top text-center text-muted">
+        <p>&copy; 2026 Student Performance Detector. All rights reserved.</p>
+    </footer>
+</body>
+</html>

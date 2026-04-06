@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: student-performance-detector
+    env: python
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn app:app"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.10.0
+      - key: SECRET_KEY
+        generateValue: true
+      - key: FLASK_APP
+        value: app.py
+    # Important: SQLite is ephemeral on Render's free tier. 
+    # For persistent data, you'd add a 'disk' here.
